@@ -7,13 +7,11 @@ on:
   # Allow manual runs from the Actions tab.
   workflow_dispatch:
 
-# Allow GITHUB_TOKEN to deploy to Pages and verify the deployment origin.
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow one concurrent deployment; let in-progress runs finish.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -24,17 +22,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Read Node version
-        id: nvmrc
-        # withastro/action takes a version string, not a version file, so read
-        # .nvmrc here instead of hardcoding the version a second time.
-        run: echo "version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
-      - name: Build with Astro
-        uses: withastro/action@v6
-        # withastro/action installs deps, runs the build, and uploads ./dist
-        # as the Pages artifact. `site`/`base` come from astro.config.mjs.
+      - name: Set up Node
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ steps.nvmrc.outputs.version }}
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
 
   deploy:
     needs: build
