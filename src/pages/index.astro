@@ -1,0 +1,191 @@
+---
+import '@fontsource-variable/ubuntu-sans/wght.css';
+import '@fontsource/ubuntu-mono/latin-400.css';
+import '../styles/global.css';
+import { portfolio } from '../content/portfolio';
+import ArchitectureDiagram from '../components/ArchitectureDiagram.astro';
+import ProjectCaseStudy from '../components/ProjectCaseStudy.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={portfolio.introduction} />
+    <meta name="theme-color" content="#071C20" />
+    <title>{portfolio.name} | {portfolio.role}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href={import.meta.env.BASE_URL} aria-label={`${portfolio.name}, home`}>
+          <span aria-hidden="true">~/</span>mounesi
+        </a>
+        <nav aria-label="Main navigation">
+          <ul>
+            {
+              portfolio.navigation.map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </header>
+      <main id="main" tabindex="-1">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="section-label"><span>01</span> / Profile</p>
+            <div class="hero-identity">
+              <img
+                class="hero-portrait"
+                src={`${import.meta.env.BASE_URL}images/mohammad-reza-mounesi.jpg`}
+                alt="Portrait of Mohammad Reza Mounesi"
+                width="128"
+                height="128"
+                fetchpriority="high"
+              />
+              <p class="hero-name">{portfolio.name}</p>
+            </div>
+            <h1 id="hero-title">
+              Backend<br /><span>Engineer<span class="hero-cursor" aria-hidden="true">_</span></span
+              >
+            </h1>
+            <p class="hero-introduction">{portfolio.introduction}</p>
+            <div class="hero-actions">
+              {
+                portfolio.actions.map((action, index) => (
+                  <a class:list={['action', { 'action-primary': index === 0 }]} href={action.href}>
+                    {action.label}
+                    <span aria-hidden="true">{index === 0 ? '↓' : '↗'}</span>
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+          <ArchitectureDiagram />
+        </section>
+        <section class="content-section" id="work" aria-labelledby="work-title">
+          <header class="section-heading">
+            <p class="section-label"><span>02</span> / Selected work</p>
+            <h2 id="work-title">Selected work</h2>
+          </header>
+          {portfolio.projects.map((project) => <ProjectCaseStudy project={project} />)}
+        </section>
+        <section class="content-section" id="about" aria-labelledby="about-title">
+          <header class="section-heading">
+            <p class="section-label"><span>03</span> / About</p>
+            <h2 id="about-title">Engineering principles</h2>
+          </header>
+          <p class="about-introduction">{portfolio.about}</p>
+          <div class="principles-grid">
+            {
+              portfolio.principles.map((principle) => (
+                <div class="principle">
+                  <h3>{principle.title}</h3>
+                  <p>{principle.description}</p>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+        <section class="content-section" id="expertise" aria-labelledby="expertise-title">
+          <header class="section-heading">
+            <p class="section-label"><span>04</span> / Expertise</p>
+            <h2 id="expertise-title">Expertise</h2>
+          </header>
+          <dl class="expertise-list">
+            {
+              portfolio.expertise.map((area) => (
+                <div>
+                  <>
+                    <dt>{area.title}</dt>
+                    <dd>{area.description}</dd>
+                  </>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+        {
+          portfolio.experience.length > 0 && (
+            <section class="content-section" id="experience" aria-labelledby="experience-title">
+              <header class="section-heading">
+                <p class="section-label">
+                  <span>05</span> / Experience
+                </p>
+                <h2 id="experience-title">Experience</h2>
+              </header>
+              <div class="experience-list">
+                {portfolio.experience.map((entry) => (
+                  <article>
+                    <p class="meta-label">{entry.period}</p>
+                    <h3>{entry.role}</h3>
+                    <p class="experience-organization">{entry.organization}</p>
+                    <p>{entry.summary}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )
+        }
+        <section class="content-section" id="contact" aria-labelledby="contact-title">
+          <header class="section-heading">
+            <p class="section-label">
+              <span>{portfolio.experience.length ? '06' : '05'}</span> / Contact
+            </p>
+            <h2 id="contact-title">Get in touch</h2>
+          </header>
+          <p class="contact-note">{portfolio.contactNote}</p>
+          <ul class="contact-list" aria-label="Professional contact channels">
+            {
+              portfolio.contacts.map((contact) => (
+                <li>
+                  {contact.href ? (
+                    <a href={contact.href}>
+                      <svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        {contact.label === 'Email' && (
+                          <path d="M3 5.5h18v13H3z M3.5 6l8.5 7 8.5-7" />
+                        )}
+                        {contact.label === 'GitHub' && (
+                          <>
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M8.5 18.5v-2a2 2 0 0 0-1-1.8c-1.4-.7-2-2-2-3.5 0-1 .4-2 1.1-2.7-.2-.9-.1-1.6.2-2.3 1.2 0 2 .5 2.5.9a8 8 0 0 1 5.4 0c.6-.4 1.4-.9 2.5-.9.3.7.4 1.4.2 2.3a3.8 3.8 0 0 1 1.1 2.7c0 1.5-.6 2.8-2 3.5a2 2 0 0 0-1 1.8v2" />
+                          </>
+                        )}
+                        {contact.label === 'LinkedIn' && (
+                          <>
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <path d="M7 10v7 M7 7h.01 M11 17v-7m0 3a3 3 0 0 1 6 0v4" />
+                          </>
+                        )}
+                        {contact.label === 'Telegram' && (
+                          <>
+                            <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" />
+                            <path d="m9.7 13.3 5-4.5" />
+                          </>
+                        )}
+                      </svg>
+                      <span>{contact.label}</span>
+                      <span class="contact-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </a>
+                  ) : (
+                    <span>{contact.label}</span>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </main>
+      <footer class="site-footer">
+        <span>{portfolio.name}</span><span>{portfolio.role}</span>
+      </footer>
+    </div>
+  </body>
+</html>

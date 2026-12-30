@@ -1,0 +1,214 @@
+<architecture-trace data-trace-state="complete" data-trace-phase="complete">
+  <figure class="architecture">
+    <figcaption class="architecture-caption">
+      <span>Fig. 01 / Webhook delivery</span>
+      <span class="illustrative-label">Illustrative</span>
+    </figcaption>
+    <svg
+      class="architecture-svg"
+      viewBox="0 0 360 224"
+      role="img"
+      aria-labelledby="architecture-title architecture-description"
+    >
+      <title id="architecture-title">Illustrative webhook delivery architecture</title>
+      <desc id="architecture-description">
+        An API passes an event to a queue. The queue sends it to a worker, with a separate retry
+        path. This is an illustrative example.
+      </desc>
+      <defs>
+        <pattern id="diagram-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="8" cy="8" r="0.7" fill="currentColor"></circle>
+        </pattern>
+        <marker
+          id="flow-arrow"
+          viewBox="0 0 6 6"
+          refX="5"
+          refY="3"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 6 3 0 6" fill="var(--color-copper)"></path>
+        </marker>
+      </defs>
+      <path class="diagram-grid" d="M0 0H360V224H0Z" fill="url(#diagram-grid)"></path>
+      <g class="diagram-flow" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M100 112H131" marker-end="url(#flow-arrow)"></path>
+        <path d="M224 112H238V64H253" marker-end="url(#flow-arrow)"></path>
+      </g>
+      <path
+        class="diagram-retry"
+        d="M178 132V174H253"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"></path>
+      <circle
+        class="trace-packet"
+        data-trace-packet
+        cx="100"
+        cy="112"
+        r="3.5"
+        visibility="hidden"
+        aria-hidden="true"></circle>
+      <g class="diagram-node">
+        <rect x="10" y="92" width="90" height="40" rx="3"></rect>
+        <rect data-trace-queue x="134" y="92" width="90" height="40" rx="3"></rect>
+        <rect x="256" y="44" width="94" height="40" rx="3"></rect>
+        <text x="55" y="117">API</text>
+        <text x="179" y="117">QUEUE</text>
+        <text x="303" y="69">WORKER</text>
+      </g>
+      <g class="diagram-node diagram-retry">
+        <rect x="256" y="154" width="94" height="40" rx="3"></rect>
+        <text x="303" y="179">RETRY</text>
+      </g>
+    </svg>
+    <p class="architecture-note">
+      <span aria-hidden="true">↳</span> Separate delivery from retry handling.
+    </p>
+    <div class="trace-toolbar">
+      <button class="trace-replay" type="button" data-trace-replay hidden>Replay trace</button>
+      <p class="trace-status" data-trace-status role="status" aria-live="polite" aria-atomic="true">
+        API → Queue → Retry scheduled.
+      </p>
+    </div>
+  </figure>
+</architecture-trace>
+
+<script>
+  class ArchitectureTrace extends HTMLElement {
+    private cleanup?: () => void;
+    private started = false;
+
+    connectedCallback() {
+      if (this.cleanup) return;
+
+      const replay = this.querySelector<HTMLButtonElement>('[data-trace-replay]');
+      const packet = this.querySelector<SVGCircleElement>('[data-trace-packet]');
+      const status = this.querySelector<HTMLElement>('[data-trace-status]');
+      const diagram = this.querySelector<SVGSVGElement>('svg');
+      if (!replay || !packet || !status || !diagram) return;
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let frame: number | undefined;
+      let observer: IntersectionObserver | undefined;
+
+      const cancel = () => {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        frame = undefined;
+      };
+
+      const finish = () => {
+        cancel();
+        this.dataset.traceState = 'complete';
+        this.dataset.tracePhase = 'complete';
+        packet.setAttribute('visibility', 'hidden');
+        status.textContent = 'API → Queue → Retry scheduled.';
+      };
+
+      const play = () => {
+        cancel();
+        this.started = true;
+        observer?.disconnect();
+        if (reducedMotion.matches || document.hidden) {
+          finish();
+          return;
+        }
+
+        this.dataset.traceState = 'running';
+        this.dataset.tracePhase = 'api';
+        status.textContent = '';
+        packet.dataset.route = 'delivery';
+        packet.setAttribute('cx', '100');
+        packet.setAttribute('cy', '112');
+        packet.setAttribute('visibility', 'visible');
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          if (!this.isConnected || reducedMotion.matches || document.hidden) {
+            finish();
+            return;
+          }
+
+          const elapsed = now - start;
+          if (elapsed >= 1900) {
+            finish();
+            return;
+          }
+
+          if (elapsed < 650) {
+            // Follow the connector from the API boundary to the queue boundary.
+            packet.setAttribute('cx', String(100 + (34 * elapsed) / 650));
+          } else if (elapsed < 900) {
+            this.dataset.tracePhase = 'queue';
+            packet.setAttribute('visibility', 'hidden');
+          } else {
+            // Travel down and then right along the existing retry connector.
+            const distance = (119 * (elapsed - 900)) / 1000;
+            this.dataset.tracePhase = 'retry';
+            packet.dataset.route = 'retry';
+            packet.setAttribute('visibility', 'visible');
+            packet.setAttribute('cx', String(179 + Math.max(0, distance - 42)));
+            packet.setAttribute('cy', String(132 + Math.min(42, distance)));
+          }
+
+          frame = requestAnimationFrame(tick);
+        };
+
+        frame = requestAnimationFrame(tick);
+      };
+
+      const onMotionChange = () => {
+        if (reducedMotion.matches) {
+          this.started = true;
+          observer?.disconnect();
+          finish();
+        }
+      };
+      const onVisibilityChange = () => {
+        if (document.hidden && this.dataset.traceState === 'running') finish();
+      };
+      const onPageHide = () => {
+        if (this.dataset.traceState === 'running') finish();
+      };
+
+      replay.addEventListener('click', play);
+      reducedMotion.addEventListener('change', onMotionChange);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('pagehide', onPageHide);
+      this.cleanup = () => {
+        cancel();
+        observer?.disconnect();
+        replay.removeEventListener('click', play);
+        reducedMotion.removeEventListener('change', onMotionChange);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('pagehide', onPageHide);
+        replay.hidden = true;
+        finish();
+      };
+      replay.hidden = false;
+
+      if (reducedMotion.matches || this.started) {
+        this.started = true;
+        finish();
+      } else if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (!this.started && entries.some((entry) => entry.isIntersecting)) play();
+          },
+          { threshold: 0.2 },
+        );
+        observer.observe(diagram);
+      }
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get('architecture-trace')) {
+    customElements.define('architecture-trace', ArchitectureTrace);
+  }
+</script>
